@@ -56,3 +56,42 @@
     margin: 8mm;
   }
 }
+.print-ticket {
+  display: none;
+}
+
+@media print {
+  .print-ticket {
+    display: block;
+    width: 72mm;
+    margin: 0 auto;
+    color: #000;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .print-ticket .tk-center {
+    text-align: center;
+  }
+  .print-ticket .tk-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .print-ticket .tk-line {
+    border-top: 1px dashed #000;
+    margin: 6px 0;
+  }
+  .print-ticket .tk-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .print-ticket .tk-note {
+    font-style: italic;
+    padding-left: 12px;
+  }
+  .print-ticket .tk-total {
+    font-size: 14px;
+    font-weight: 800;
+  }
+}

@@ -21,6 +21,8 @@ import CustomerMenuPage from '@/features/customer/pages/CustomerMenuPage'
 import OrdersPage from '@/features/orders/pages/OrdersPage'
 import HistoryPage from '@/features/history/pages/HistoryPage'
 import SettingsPage from '@/features/settings/pages/SettingsPage'
+import OrderDetailPage from '@/features/orders/pages/OrderDetailPage'
+import NewOrderPage from '@/features/orders/pages/NewOrderPage'
 
 
 // "/" lleva a cada rol a su pantalla de inicio
@@ -73,7 +75,11 @@ const router = createBrowserRouter([
                     // Administrador y mesero
                     {
                         element: <RoleRoute roles={['admin', 'mesero']} />,
-                        children: [{ path: '/pedidos', element: <OrdersPage /> }],
+                        children: [
+                            { path: '/pedidos', element: <OrdersPage /> },
+                            { path: '/pedidos/:id', element: <OrderDetailPage /> },
+                            { path: '/pedidos/nuevo', element: <NewOrderPage /> },
+                        ],
                     },
                     // Cocina (y administrador)
                     {

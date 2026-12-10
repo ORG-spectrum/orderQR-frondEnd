@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutList, Pencil, Plus, Search, Smartphone, Trash2, Utensils } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, BookOpen, ChevronRight, LayoutList, Pencil, Plus, Search, Smartphone, Trash2, Utensils } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { formatSoles } from '@/utils/formatters'
 import Switch from '@/components/ui/Switch'
-import { getMenuProductIds, listMenus } from '@/features/menus/api/menusApi'
-import { deleteProduct, listCategories, listProducts, setProductAvailable } from '../api/catalogApi'
+import { getMenuProductIds } from '@/features/menus/api/menusApi'
+import { deleteProduct, listActiveMenus, listCategories, listProducts, setProductAvailable } from '../api/catalogApi'
 import ProductFormModal from '../components/ProductFormModal'
 import CustomerPreview from '../components/CustomerPreview'
 
@@ -16,57 +17,78 @@ export default function ProductsPage() {
 
     const [categories, setCategories] = useState([])
     const [products, setProducts] = useState([])
-    const [menus, setMenus] = useState([])
+    const [menus, setMenus] = useState([]) // solo cartas activas
+    const [menuIds, setMenuIds] = useState({}) // { [cartaId]: Set de ids de productos }
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [view, setView] = useState('list') // 'list' | 'preview'
+    const [openMenuId, setOpenMenuId] = useState(null) // carta abierta cuando hay 2 o más
     const [category, setCategory] = useState('all')
     const [search, setSearch] = useState('')
     const [modal, setModal] = useState(null) // null | 'new' | product
-    const [menuId, setMenuId] = useState('all')
-    const [menuData, setMenuData] = useState(null) // { id, ids }
+    const [previewMenuId, setPreviewMenuId] = useState('all')
 
     const load = useCallback(async () => {
         try {
-            const [cats, prods] = await Promise.all([listCategories(storeId), listProducts(storeId)])
+            const [cats, prods, activeMenus] = await Promise.all([
+                listCategories(storeId),
+                listProducts(storeId),
+                listActiveMenus(storeId),
+            ])
+            const idsList = await Promise.all(activeMenus.map((m) => getMenuProductIds(m.id)))
+            const map = {}
+            activeMenus.forEach((m, i) => { map[m.id] = new Set(idsList[i]) })
             setCategories(cats)
             setProducts(prods)
+            setMenus(activeMenus)
+            setMenuIds(map)
             setError('')
         } catch {
             setError('No se pudieron cargar los productos.')
         } finally {
             setLoading(false)
         }
-        // Las cartas se piden aparte: si fallan, los productos igual se ven
-        listMenus(storeId).then(setMenus).catch(() => { })
     }, [storeId])
 
-    useEffect(() => { load() }, [load])
-
     useEffect(() => {
-        if (menuId === 'all') return
-        let cancelled = false
-        getMenuProductIds(menuId)
-            .then((ids) => { if (!cancelled) setMenuData({ id: menuId, ids: new Set(ids) }) })
-            .catch(() => { })
-        return () => { cancelled = true }
-    }, [menuId])
+        const t = setTimeout(load, 0)
+        return () => clearTimeout(t)
+    }, [load])
+
+    // Productos que están en al menos una carta activa
+    const visibleProducts = useMemo(
+        () => products.filter((p) => menus.some((m) => menuIds[m.id]?.has(p.id))),
+        [products, menus, menuIds],
+    )
+
+    // Carta que se está viendo: la única activa, o la que se abrió
+    const scopeMenu = menus.length === 1 ? menus[0] : menus.find((m) => m.id === openMenuId) ?? null
+    const scopeProducts = useMemo(
+        () => (scopeMenu ? products.filter((p) => menuIds[scopeMenu.id]?.has(p.id)) : []),
+        [products, menuIds, scopeMenu],
+    )
+    const scopeCategories = useMemo(
+        () => categories.filter((c) => scopeProducts.some((p) => p.categoria_id === c.id)),
+        [categories, scopeProducts],
+    )
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase()
-        return products.filter(
+        return scopeProducts.filter(
             (p) =>
                 (category === 'all' || p.categoria_id === category) &&
                 (!q || p.nombre.toLowerCase().includes(q) || (p.descripcion ?? '').toLowerCase().includes(q)),
         )
-    }, [products, category, search])
+    }, [scopeProducts, category, search])
 
     const previewProducts =
-        menuId === 'all'
-            ? products
-            : menuData?.id === menuId
-                ? products.filter((p) => menuData.ids.has(p.id))
-                : []
+        previewMenuId === 'all' ? visibleProducts : products.filter((p) => menuIds[previewMenuId]?.has(p.id))
+
+    function openMenu(id) {
+        setOpenMenuId(id)
+        setCategory('all')
+        setSearch('')
+    }
 
     async function toggleAvailable(p, value) {
         const patch = (v) => setProducts((l) => l.map((x) => (x.id === p.id ? { ...x, disponible: v } : x)))
@@ -94,11 +116,14 @@ export default function ProductsPage() {
         load()
     }
 
+    const showList = view === 'list'
+    const showSearch = showList && scopeMenu
+
     return (
         <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-8">
             <div className="flex flex-wrap items-center gap-3">
                 <h1 className="mr-auto text-2xl font-bold md:text-3xl">Gestión de productos</h1>
-                {view === 'list' && (
+                {showSearch && (
                     <div className="relative w-full sm:w-64">
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
@@ -109,13 +134,17 @@ export default function ProductsPage() {
                         />
                     </div>
                 )}
-                <button
-                    onClick={() => setModal('new')}
+                <Link
+                    to="/pedidos/nuevo"
                     className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
                 >
-                    <Plus size={18} /> Nuevo producto
-                </button>
+                    <Plus size={18} /> Nuevo pedido
+                </Link>
             </div>
+
+            <p className="text-sm text-gray-500">
+                Aquí aparecen los productos de tus cartas activas. Para crear un producto nuevo, usa el editor de la carta.
+            </p>
 
             <div className="inline-flex rounded-xl bg-white p-1 shadow-sm">
                 {[
@@ -142,11 +171,11 @@ export default function ProductsPage() {
                     <div className="mx-auto flex max-w-sm items-center gap-2">
                         <label className="text-sm font-medium">Carta:</label>
                         <select
-                            value={menuId}
-                            onChange={(e) => setMenuId(e.target.value)}
+                            value={previewMenuId}
+                            onChange={(e) => setPreviewMenuId(e.target.value)}
                             className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm"
                         >
-                            <option value="all">Todos los productos</option>
+                            <option value="all">Todas las cartas activas</option>
                             {menus.map((m) => (
                                 <option key={m.id} value={m.id}>{m.nombre}</option>
                             ))}
@@ -154,11 +183,57 @@ export default function ProductsPage() {
                     </div>
                     <CustomerPreview storeName={usuario.tienda?.nombre ?? 'Mi local'} products={previewProducts} categories={categories} />
                 </div>
+            ) : menus.length === 0 ? (
+                <div className="rounded-2xl bg-white py-16 text-center text-gray-500 shadow-sm">
+                    No tienes cartas activas. Activa una carta en la sección Cartas para ver aquí sus productos.
+                </div>
+            ) : !scopeMenu ? (
+                // Dos o más cartas activas: una tarjeta por carta
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {menus.map((m) => {
+                        const list = products.filter((p) => menuIds[m.id]?.has(p.id))
+                        const sold = list.filter((p) => !p.disponible).length
+                        return (
+                            <div key={m.id} className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand-dark">
+                                        <BookOpen size={22} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-lg font-bold">{m.nombre}</p>
+                                        <p className="text-sm text-gray-500">
+                                            {list.length} {list.length === 1 ? 'producto' : 'productos'}
+                                            {sold > 0 && <span className="text-red-600"> · {sold} agotado{sold === 1 ? '' : 's'}</span>}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => openMenu(m.id)}
+                                    className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-white hover:opacity-90"
+                                >
+                                    Ver productos <ChevronRight size={16} />
+                                </button>
+                            </div>
+                        )
+                    })}
+                </div>
             ) : (
                 <>
+                    {menus.length > 1 && (
+                        <button
+                            onClick={() => setOpenMenuId(null)}
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark hover:underline"
+                        >
+                            <ArrowLeft size={16} /> Volver a las cartas
+                        </button>
+                    )}
+                    <h2 className="flex items-center gap-2 text-xl font-bold">
+                        <BookOpen size={20} className="text-brand-dark" /> {scopeMenu.nombre}
+                    </h2>
+
                     <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
                         <div className="flex flex-1 gap-2 overflow-x-auto">
-                            {[{ id: 'all', nombre: 'Todos' }, ...categories].map((c) => (
+                            {[{ id: 'all', nombre: 'Todos' }, ...scopeCategories].map((c) => (
                                 <button
                                     key={c.id}
                                     onClick={() => setCategory(c.id)}
@@ -169,12 +244,12 @@ export default function ProductsPage() {
                                 </button>
                             ))}
                         </div>
-                        <span className="text-sm text-gray-500">Mostrando {filtered.length} de {products.length} productos</span>
+                        <span className="text-sm text-gray-500">Mostrando {filtered.length} de {scopeProducts.length} productos</span>
                     </div>
 
                     {filtered.length === 0 ? (
                         <div className="rounded-2xl bg-white py-16 text-center text-gray-500 shadow-sm">
-                            {products.length === 0 ? 'Aún no tienes productos. Crea el primero con “Nuevo producto”.' : 'Ningún producto coincide con el filtro.'}
+                            {scopeProducts.length === 0 ? 'Esta carta aún no tiene productos.' : 'Ningún producto coincide con el filtro.'}
                         </div>
                     ) : (
                         <div className="overflow-hidden rounded-2xl bg-white shadow-sm">

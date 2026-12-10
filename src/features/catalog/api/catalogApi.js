@@ -91,3 +91,10 @@ export async function uploadProductImage(storeId, file) {
     if (error) throw error
     return supabase.storage.from('imagenes-productos').getPublicUrl(path).data.publicUrl
 }
+// Solo las cartas activas del local
+export async function listActiveMenus(storeId) {
+    const { data } = await api.get('/cartas_estado', {
+        params: { select: '*', tienda_id: `eq.${storeId}`, activa: 'eq.true', order: 'nombre.asc' },
+    })
+    return data
+}

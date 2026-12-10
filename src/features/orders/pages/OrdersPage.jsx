@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Plus } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { formatSoles } from '@/utils/formatters'
 import { getOrderStates, listOrders, setOrderState } from '../api/ordersApi'
 import { actionLabel, isCancel, isDone, nextState, prettyState, stateStyle, timeAgo } from '../constants'
+import { Link } from 'react-router-dom'
 
 const POLL_MS = 10000
 
@@ -80,6 +81,12 @@ export default function OrdersPage() {
             <div className="flex flex-wrap items-start gap-3">
                 <div className="mr-auto">
                     <h1 className="text-2xl font-bold md:text-3xl">Pedidos</h1>
+                    <Link
+                        to="/pedidos/nuevo"
+                        className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+                    >
+                        <Plus size={18} /> Nuevo pedido
+                    </Link>
                     <p className="text-sm text-gray-500">Últimas 24 horas · se actualiza cada 10 segundos</p>
                 </div>
                 <button
@@ -120,7 +127,11 @@ export default function OrdersPage() {
                             <article key={o.id} className="flex flex-col rounded-2xl bg-white p-4 shadow-sm">
                                 <div className="mb-3 flex items-start justify-between gap-2">
                                     <div>
-                                        <h2 className="text-lg font-bold">Pedido N.º {o.numero}</h2>
+                                        <h2 className="text-lg font-bold">
+                                            <Link to={`/pedidos/${o.id}`} className="hover:text-brand-dark hover:underline">
+                                                Pedido N.º {o.numero}
+                                            </Link>
+                                        </h2>
                                         <p className="text-sm text-gray-500">
                                             {o.mesa?.nombre ?? 'Sin mesa'} · {timeAgo(o.created_at, now)}
                                         </p>
@@ -147,6 +158,12 @@ export default function OrdersPage() {
                                         <span className="text-sm text-gray-500">Total</span>
                                         <span className="text-lg font-bold text-brand-dark">{formatSoles(o.total)}</span>
                                     </div>
+                                    <Link
+                                        to={`/pedidos/${o.id}`}
+                                        className="block rounded-xl bg-gray-100 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-200"
+                                    >
+                                        Ver detalle y cobrar
+                                    </Link>
                                     {!isDone(o.estado) && (
                                         <div className="flex gap-2">
                                             {next && (

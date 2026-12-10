@@ -38,9 +38,12 @@ export function rangeBounds(id) {
     }
 }
 
-// Un pedido puede tener varios pagos: se toma el más reciente
 export function paymentOf(order) {
-    return [...(order.pagos ?? [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] ?? null
+    const p = order?.pagos
+    if (!p) return null
+    if (!Array.isArray(p)) return p
+    if (p.length === 0) return null
+    return [...p].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]
 }
 
 export function paymentView(p) {
