@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #fff3ef;
+  --color-brand-100: #ffe3da;
+  --color-brand-500: #ff6b4a;
+  --color-brand-600: #f2512d;
+  --color-brand-700: #b3321a;
+  --color-brand: #ff6b4a;
+  --color-brand-dark: #b02f14;
+}
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  #root {
+    display: none !important;
+  }
+  .print-sheet {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .print-card {
+    break-inside: avoid;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+  .print-card img {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    margin: 8px auto;
+  }
+  .print-store {
+    color: #b02f14;
+    font-weight: 700;
+  }
+  .print-title {
+    font-size: 28px;
+    font-weight: 800;
+  }
+  .print-zone {
+    color: #666;
+  }
+  .print-hint {
+    font-size: 13px;
+    color: #444;
+  }
+  @page {
+    margin: 8mm;
+  }
+}
