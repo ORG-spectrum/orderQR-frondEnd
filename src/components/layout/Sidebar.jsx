@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { ExternalLink, QrCode, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { useStoreBranding } from '@/hooks/useStoreBranding'
 import { NAV_ITEMS } from '@/layouts/navigation'
 import { NOMBRE_TIPO_NEGOCIO } from '@/utils/constants'
 
@@ -8,8 +9,10 @@ const base = 'flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm font-semi
 
 export default function Sidebar({ abierto, onCerrar }) {
     const { usuario } = useAuth()
-    const tipo = NOMBRE_TIPO_NEGOCIO[usuario.tienda?.tipo] ?? 'Local'
+    const { nombre, tipo: tipoTienda, logoUrl, portadaUrl } = useStoreBranding()
+    const tipo = NOMBRE_TIPO_NEGOCIO[tipoTienda] ?? 'Local'
     const items = NAV_ITEMS.filter((item) => item.roles.includes(usuario.rol))
+    const conPortada = Boolean(portadaUrl)
 
     return (
         <>
@@ -26,18 +29,42 @@ export default function Sidebar({ abierto, onCerrar }) {
                 className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-stone-200 bg-white p-4 transition-transform lg:translate-x-0 ${abierto ? 'translate-x-0' : '-translate-x-full'
                     }`}
             >
-                <div className="mb-6 flex items-center justify-between px-2 pt-2">
-                    <div className="flex items-center gap-3">
-                        <span className="grid size-11 place-items-center rounded-xl bg-brand-500 text-white">
-                            <QrCode size={24} />
-                        </span>
-                        <div className="leading-tight">
-                            <p className="text-lg font-extrabold text-brand-700">OrderQr</p>
-                            <p className="text-xs text-stone-500">Gestión de {tipo}</p>
+                {/* Cabecera: portada + logo + nombre del local */}
+                <div
+                    className={`relative mb-6 overflow-hidden rounded-2xl ${conPortada ? 'h-32' : 'bg-stone-50 py-3'}`}
+                >
+                    {conPortada && (
+                        <>
+                            <img src={portadaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+                        </>
+                    )}
+
+                    <div className={`relative flex gap-3 ${conPortada ? 'h-full items-end p-3' : 'items-center px-3'}`}>
+                        {logoUrl ? (
+                            <img src={logoUrl} alt="" className="size-11 shrink-0 rounded-xl bg-white object-cover" />
+                        ) : (
+                            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-500 text-white">
+                                <QrCode size={24} />
+                            </span>
+                        )}
+                        <div className="min-w-0 leading-tight">
+                            <p className={`truncate text-lg font-extrabold ${conPortada ? 'text-white' : 'text-brand-700'}`}>
+                                {nombre || 'OrderQr'}
+                            </p>
+                            <p className={`truncate text-xs ${conPortada ? 'text-white/80' : 'text-stone-500'}`}>
+                                Gestión de {tipo}
+                            </p>
                         </div>
                     </div>
-                    <button type="button" onClick={onCerrar} aria-label="Cerrar menú" className="text-stone-500 lg:hidden">
-                        <X size={22} />
+
+                    <button
+                        type="button"
+                        onClick={onCerrar}
+                        aria-label="Cerrar menú"
+                        className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-stone-600 shadow-sm lg:hidden"
+                    >
+                        <X size={18} />
                     </button>
                 </div>
 

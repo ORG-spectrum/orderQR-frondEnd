@@ -3,8 +3,11 @@ import { Banknote, Info, Save, Store, Truck } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { getStore, updateStore, uploadStoreImage } from '../api/settingsApi'
 import { normalizeHorario } from '../horario'
+import { notifyBrandingChanged } from '@/hooks/useStoreBranding'
 import IdentityCard from '../components/IdentityCard'
 import ScheduleCard from '../components/ScheduleCard'
+import PaymentsCard from '../components/PaymentsCard'
+
 
 const TABS = [
     { id: 'datos', label: 'Datos del local', Icon: Store },
@@ -93,6 +96,7 @@ export default function SettingsPage() {
                 portada_url: form.portada_url,
                 horario: form.horario,
             })
+            notifyBrandingChanged()
             setSaved(true)
         } catch {
             setError('No se pudieron guardar los cambios.')
@@ -137,10 +141,7 @@ export default function SettingsPage() {
             {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
             {tab === 'pagos' && (
-                <ComingSoon
-                    title="Métodos de pago"
-                    text="Aquí configurarás el número, el titular y el código QR de Yape, y si aceptas pago en efectivo."
-                />
+                <PaymentsCard storeId={usuario.tiendaId} />
             )}
             {tab === 'pedidos' && (
                 <ComingSoon
