@@ -7,6 +7,7 @@ import { notifyBrandingChanged } from '@/hooks/useStoreBranding'
 import IdentityCard from '../components/IdentityCard'
 import ScheduleCard from '../components/ScheduleCard'
 import PaymentsCard from '../components/PaymentsCard'
+import DeleteStoreCard from '../components/DeleteStoreCard'
 
 
 const TABS = [
@@ -194,6 +195,8 @@ export default function SettingsPage() {
                         <ScheduleCard horario={form.horario} onChange={(h) => { setForm((f) => ({ ...f, horario: h })); setSaved(false) }} />
 
                         <div className="flex justify-end">{SaveButton}</div>
+
+                        <DeleteStoreCard storeId={storeId} nombre={form.nombre} />
                     </>
                 ))}
         </div>

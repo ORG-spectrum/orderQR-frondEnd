@@ -19,3 +19,8 @@ export async function uploadStoreImage(storeId, file, kind) {
     if (error) throw error
     return supabase.storage.from('imagenes-tienda').getPublicUrl(path).data.publicUrl
 }
+
+export async function deleteStore(storeId) {
+    const { error } = await supabase.rpc('eliminar_tienda', { p_tienda_id: storeId })
+    if (error) throw error
+}
