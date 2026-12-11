@@ -23,6 +23,7 @@ import HistoryPage from '@/features/history/pages/HistoryPage'
 import SettingsPage from '@/features/settings/pages/SettingsPage'
 import OrderDetailPage from '@/features/orders/pages/OrderDetailPage'
 import NewOrderPage from '@/features/orders/pages/NewOrderPage'
+import PreviewPage from '@/features/settings/pages/PreviewPage'
 
 
 // "/" lleva a cada rol a su pantalla de inicio
@@ -69,6 +70,7 @@ const router = createBrowserRouter([
                             { path: '/historial', element: <HistoryPage /> },
                             { path: '/equipo', element: <TeamPage /> },
                             { path: '/configuracion', element: <SettingsPage /> },
+                            { path: '/vista-previa', element: <PreviewPage /> },
 
                         ],
                     },

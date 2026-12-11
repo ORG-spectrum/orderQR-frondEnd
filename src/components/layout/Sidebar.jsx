@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { ExternalLink, QrCode, X } from 'lucide-react'
+import { QrCode, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStoreBranding } from '@/hooks/useStoreBranding'
 import { NAV_ITEMS } from '@/layouts/navigation'
@@ -98,7 +98,7 @@ export default function Sidebar({ abierto, onCerrar }) {
                     )}
                 </nav>
 
-                {usuario.rol === 'admin' && (
+                {/* {usuario.rol === 'admin' && (
                     <a
                         href={`/${usuario.tienda?.slug ?? ''}`}
                         target="_blank"
@@ -107,7 +107,7 @@ export default function Sidebar({ abierto, onCerrar }) {
                     >
                         <ExternalLink size={16} /> Ver sitio público
                     </a>
-                )}
+                )} */}
             </aside>
         </>
     )

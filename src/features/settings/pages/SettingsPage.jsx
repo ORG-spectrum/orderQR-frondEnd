@@ -23,7 +23,7 @@ const inputCls =
     'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-brand focus:bg-white'
 
 export default function SettingsPage() {
-    const { usuario } = useAuth()
+    const { usuario, actualizarTienda } = useAuth()
     const storeId = usuario.tiendaId
 
     const [tab, setTab] = useState('datos')
@@ -94,6 +94,10 @@ export default function SettingsPage() {
                 direccion: form.direccion.trim() || null,
                 logo_url: form.logo_url,
                 portada_url: form.portada_url,
+                horario: form.horario,
+            })
+            actualizarTienda({
+                nombre: form.nombre.trim(),
                 horario: form.horario,
             })
             notifyBrandingChanged()

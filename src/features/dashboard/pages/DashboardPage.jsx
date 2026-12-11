@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Armchair, ExternalLink, Receipt, RefreshCw, Ticket, Wallet } from 'lucide-react'
+import { Armchair, Receipt, RefreshCw, Ticket, Wallet } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNow } from '@/hooks/useNow'
 import { formatSoles, hoyISO, tiempoRelativo } from '@/utils/formatters'
@@ -105,14 +105,14 @@ export default function DashboardPage() {
                     >
                         <RefreshCw size={18} className={cargando ? 'animate-spin' : ''} />
                     </button>
-                    <a
+                    {/* <a
                         href={`/${usuario.tienda?.slug ?? ''}`}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-50 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-100"
                     >
                         <ExternalLink size={16} /> Ver menú público
-                    </a>
+                    </a> */}
                 </div>
             </header>
 
