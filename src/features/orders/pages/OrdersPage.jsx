@@ -8,6 +8,14 @@ import { Link } from 'react-router-dom'
 
 const POLL_MS = 10000
 
+// El pago puede llegar como objeto o como lista de un elemento
+const pagoDe = (o) => (Array.isArray(o.pagos) ? o.pagos[0] : o.pagos) ?? null
+const estaCobrado = (o) => pagoDe(o)?.estado === 'confirmado'
+// Entregado (no cancelado) y todavía sin pago confirmado: no debe desaparecer
+const porCobrar = (o) => isDone(o.estado) && !isCancel(o.estado) && !estaCobrado(o)
+
+const METODO_LABEL = { efectivo: 'Efectivo', yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', tarjeta: 'Tarjeta' }
+
 export default function OrdersPage() {
     const { usuario } = useAuth()
     const storeId = usuario.tiendaId
@@ -50,9 +58,12 @@ export default function OrdersPage() {
 
     const tabs = useMemo(
         () => [
-            { id: 'activos', label: 'Activos', match: (o) => !isDone(o.estado) },
+            // Activos: lo que falta preparar/entregar + lo entregado que aún no se cobra
+            { id: 'activos', label: 'Activos', match: (o) => !isDone(o.estado) || porCobrar(o) },
             ...states.filter((s) => !isDone(s)).map((s) => ({ id: s, label: prettyState(s), match: (o) => o.estado === s })),
-            { id: 'finalizados', label: 'Finalizados', match: (o) => isDone(o.estado) },
+            { id: 'por-cobrar', label: 'Por cobrar', match: porCobrar },
+            // Finalizados: cancelados y entregados ya cobrados
+            { id: 'finalizados', label: 'Finalizados', match: (o) => isDone(o.estado) && !porCobrar(o) },
         ],
         [states],
     )
@@ -87,7 +98,7 @@ export default function OrdersPage() {
                     >
                         <Plus size={18} /> Nuevo pedido
                     </Link>
-                    <p className="text-sm text-gray-500">Últimas 24 horas · se actualiza cada 10 segundos</p>
+                    <p className="text-sm text-gray-500">Últimos 3 días · se actualiza cada 10 segundos</p>
                 </div>
                 <button
                     onClick={load}
@@ -100,11 +111,17 @@ export default function OrdersPage() {
             <div className="flex gap-2 overflow-x-auto">
                 {tabs.map((t) => {
                     const n = orders.filter(t.match).length
+                    const activa = current.id === t.id
+                    const alerta = t.id === 'por-cobrar' && n > 0 && !activa
                     return (
                         <button
                             key={t.id}
                             onClick={() => setTab(t.id)}
-                            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${current.id === t.id ? 'bg-brand-dark text-white' : 'bg-white text-gray-600 shadow-sm hover:bg-gray-100'
+                            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${activa
+                                ? 'bg-brand-dark text-white'
+                                : alerta
+                                    ? 'bg-amber-100 text-amber-900 shadow-sm hover:bg-amber-200'
+                                    : 'bg-white text-gray-600 shadow-sm hover:bg-gray-100'
                                 }`}
                         >
                             {t.label} <span className="opacity-70">({n})</span>
@@ -123,6 +140,9 @@ export default function OrdersPage() {
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {visible.map((o) => {
                         const next = nextState(states, o.estado)
+                        const pago = pagoDe(o)
+                        const cobrado = estaCobrado(o)
+                        const debe = porCobrar(o)
                         return (
                             <article key={o.id} className="flex flex-col rounded-2xl bg-white p-4 shadow-sm">
                                 <div className="mb-3 flex items-start justify-between gap-2">
@@ -136,7 +156,19 @@ export default function OrdersPage() {
                                             {o.mesa?.nombre ?? 'Sin mesa'} · {timeAgo(o.created_at, now)}
                                         </p>
                                     </div>
-                                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${stateStyle(o.estado)}`}>{prettyState(o.estado)}</span>
+                                    <div className="flex flex-col items-end gap-1">
+                                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${stateStyle(o.estado)}`}>{prettyState(o.estado)}</span>
+                                        {cobrado && (
+                                            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                                Pagado · {METODO_LABEL[pago?.metodo] ?? pago?.metodo}
+                                            </span>
+                                        )}
+                                        {debe && (
+                                            <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                                                Por cobrar
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <ul className="mb-3 space-y-1.5 border-y border-gray-100 py-3 text-sm">
@@ -160,9 +192,12 @@ export default function OrdersPage() {
                                     </div>
                                     <Link
                                         to={`/pedidos/${o.id}`}
-                                        className="block rounded-xl bg-gray-100 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-200"
+                                        className={`block rounded-xl py-2.5 text-center text-sm font-semibold ${debe
+                                            ? 'bg-amber-500 text-white hover:bg-amber-600'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                            }`}
                                     >
-                                        Ver detalle y cobrar
+                                        {debe ? `Cobrar ${formatSoles(o.total)}` : cobrado ? 'Ver detalle' : 'Ver detalle y cobrar'}
                                     </Link>
                                     {!isDone(o.estado) && (
                                         <div className="flex gap-2">
