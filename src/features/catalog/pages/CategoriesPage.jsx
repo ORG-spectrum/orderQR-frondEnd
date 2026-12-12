@@ -64,6 +64,18 @@ export default function CategoriesPage() {
         }
     }
 
+    // Los platos de esta categoría ofrecerán una entrada gratis al pedirlos
+    async function toggleEntrada(cat, value) {
+        const patch = (v) => setCats((l) => l.map((c) => (c.id === cat.id ? { ...c, ofrece_entrada: v } : c)))
+        patch(value)
+        try {
+            await updateCategory(cat.id, { ofrece_entrada: value })
+        } catch {
+            patch(!value)
+            setError('No se pudo cambiar la opción de entrada gratis.')
+        }
+    }
+
     async function remove(cat) {
         if (!window.confirm(`¿Eliminar la categoría "${cat.nombre}"?`)) return
         try {
@@ -89,6 +101,11 @@ export default function CategoriesPage() {
                 </button>
             </div>
 
+            <p className="rounded-xl bg-white px-4 py-3 text-sm text-gray-600 shadow-sm">
+                Activa <strong>Entrada gratis</strong> en las categorías cuyos platos incluyen entrada (por ejemplo, Segundos).
+                Al pedir un plato de esa categoría, el cliente elige su entrada; en las demás categorías no aparece.
+            </p>
+
             {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
             {loading ? (
@@ -108,6 +125,14 @@ export default function CategoriesPage() {
                             <div className="min-w-0 flex-1 basis-32">
                                 <p className={`truncate font-semibold ${c.activa ? '' : 'text-gray-400'}`}>{c.nombre}</p>
                                 <p className="text-sm text-gray-500">{counts[c.id] ?? 0} productos</p>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                                <Switch
+                                    checked={Boolean(c.ofrece_entrada)}
+                                    onChange={(v) => toggleEntrada(c, v)}
+                                    label={`Entrada gratis en ${c.nombre}`}
+                                />
+                                <span className="w-24 leading-tight text-gray-600">Entrada gratis</span>
                             </div>
                             <div className="flex items-center gap-2 text-sm">
                                 <Switch checked={c.activa} onChange={(v) => toggle(c, v)} label={`Activar ${c.nombre}`} />

@@ -62,7 +62,8 @@ export async function saveProduct(storeId, product) {
         categoria_id: product.categoria_id,
         nombre: product.nombre,
         descripcion: product.descripcion,
-        precio: product.precio,
+        es_entrada: Boolean(product.es_entrada),
+        precio: product.es_entrada ? 0 : product.precio,
         imagen_url: product.imagen_url,
     }
     if (product.id) {
@@ -91,6 +92,7 @@ export async function uploadProductImage(storeId, file) {
     if (error) throw error
     return supabase.storage.from('imagenes-productos').getPublicUrl(path).data.publicUrl
 }
+
 // Solo las cartas activas del local
 export async function listActiveMenus(storeId) {
     const { data } = await api.get('/cartas_estado', {

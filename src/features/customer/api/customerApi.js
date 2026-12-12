@@ -23,7 +23,7 @@ export async function getMenuProducts(menuId) {
     const { data } = await api.get('/carta_productos', {
         params: {
             select:
-                'orden,producto:productos(id,nombre,descripcion,precio,imagen_url,disponible,activo,categoria:categorias(id,nombre,orden,activa))',
+                'orden,producto:productos(id,nombre,descripcion,precio,imagen_url,disponible,activo,es_entrada,categoria:categorias(id,nombre,orden,activa,ofrece_entrada))',
             carta_id: `eq.${menuId}`,
             order: 'orden.asc',
         },
@@ -38,4 +38,9 @@ export async function createOrder({ codigo, lines, nota }) {
         p_notas: nota || null,
     })
     return data[0] // { pedido_id, pedido_numero, seguimiento }
+}
+
+export async function getTracking(seguimiento) {
+    const { data } = await api.post('/rpc/obtener_seguimiento', { p_seguimiento: seguimiento })
+    return data ?? null
 }

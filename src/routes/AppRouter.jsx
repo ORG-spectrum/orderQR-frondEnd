@@ -24,6 +24,7 @@ import SettingsPage from '@/features/settings/pages/SettingsPage'
 import OrderDetailPage from '@/features/orders/pages/OrderDetailPage'
 import NewOrderPage from '@/features/orders/pages/NewOrderPage'
 import PreviewPage from '@/features/settings/pages/PreviewPage'
+import OrderTrackingPage from '@/features/customer/pages/OrderTrackingPage'
 
 
 // "/" lleva a cada rol a su pantalla de inicio
@@ -34,6 +35,7 @@ function RoleHome() {
 
 const router = createBrowserRouter([
     { path: '/m/:codigo', element: <CustomerMenuPage /> },
+    { path: '/m/:codigo/pedido/:seguimiento', element: <OrderTrackingPage /> },
     // Solo sin sesión
     {
         element: <PublicRoute />,

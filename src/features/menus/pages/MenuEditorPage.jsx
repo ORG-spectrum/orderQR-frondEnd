@@ -263,7 +263,9 @@ export default function MenuEditorPage() {
                                             >
                                                 <option value="">Agregar producto…</option>
                                                 {available.map((p) => (
-                                                    <option key={p.id} value={p.id}>{p.nombre} — {formatSoles(p.precio)}</option>
+                                                    <option key={p.id} value={p.id}>
+                                                        {p.nombre} — {p.es_entrada ? 'Entrada (incluida)' : formatSoles(p.precio)}
+                                                    </option>
                                                 ))}
                                             </select>
                                         ) : (
@@ -302,7 +304,9 @@ export default function MenuEditorPage() {
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <p className={`truncate text-sm font-semibold ${p.disponible ? '' : 'text-gray-400'}`}>{p.nombre}</p>
-                                                        <p className="text-xs text-gray-500">{formatSoles(p.precio)}</p>
+                                                        <p className="text-xs text-gray-500">
+                                                            {p.es_entrada ? 'Entrada · incluida' : formatSoles(p.precio)}
+                                                        </p>
                                                     </div>
                                                     {!p.disponible && (
                                                         <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">Agotado</span>

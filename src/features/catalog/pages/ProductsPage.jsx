@@ -55,7 +55,7 @@ export default function ProductsPage() {
         return () => clearTimeout(t)
     }, [load])
 
-    // Productos que están en al menos una carta activa
+    // Productos (y entradas) que están en al menos una carta activa
     const visibleProducts = useMemo(
         () => products.filter((p) => menus.some((m) => menuIds[m.id]?.has(p.id))),
         [products, menus, menuIds],
@@ -306,7 +306,9 @@ function ProductRow({ product, onEdit, onDelete, onToggle }) {
                 {product.categoria?.nombre}
             </span>
 
-            <span className={`font-bold ${sold ? 'text-gray-400' : 'text-brand-dark'}`}>{formatSoles(product.precio)}</span>
+            <span className={`font-bold ${sold ? 'text-gray-400' : 'text-brand-dark'}`}>
+                {product.es_entrada ? 'Incluida' : formatSoles(product.precio)}
+            </span>
 
             <div className="flex items-center gap-2 text-sm">
                 <Switch checked={!sold} onChange={onToggle} label={`Disponibilidad de ${product.nombre}`} />

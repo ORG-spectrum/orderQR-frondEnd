@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Plus, UploadCloud } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
+import Switch from '@/components/ui/Switch'
 import { createCategory, saveProduct, uploadProductImage } from '../api/catalogApi'
 
 const TIPOS = ['image/png', 'image/jpeg', 'image/webp']
@@ -8,12 +9,22 @@ const MAX_BYTES = 5 * 1024 * 1024
 const inputCls =
     'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-brand focus:bg-white'
 
-export default function ProductFormModal({ product, categories, defaultCategoryId, storeId, onClose, onSaved, onCategoryCreated }) {
+export default function ProductFormModal({
+    product,
+    categories,
+    defaultCategoryId,
+    defaultEntrada = false,
+    storeId,
+    onClose,
+    onSaved,
+    onCategoryCreated,
+}) {
     const [form, setForm] = useState({
         nombre: product?.nombre ?? '',
         categoria_id: product?.categoria_id ?? defaultCategoryId ?? categories[0]?.id ?? '',
         precio: product?.precio ?? '',
         descripcion: product?.descripcion ?? '',
+        es_entrada: product?.es_entrada ?? defaultEntrada,
     })
     const [file, setFile] = useState(null)
     const [preview, setPreview] = useState(product?.imagen_url ?? null)
@@ -52,7 +63,10 @@ export default function ProductFormModal({ product, categories, defaultCategoryI
         const precio = Number(form.precio)
         if (!form.nombre.trim()) return setError('Escribe el nombre del producto.')
         if (!form.categoria_id) return setError('Elige o crea una categoría.')
-        if (form.precio === '' || Number.isNaN(precio) || precio < 0) return setError('Ingresa un precio válido.')
+        // Las entradas no llevan precio: solo se valida en productos normales
+        if (!form.es_entrada && (form.precio === '' || Number.isNaN(precio) || precio < 0)) {
+            return setError('Ingresa un precio válido.')
+        }
 
         setSaving(true)
         setError('')
@@ -62,7 +76,8 @@ export default function ProductFormModal({ product, categories, defaultCategoryI
                 id: product?.id,
                 nombre: form.nombre.trim(),
                 categoria_id: form.categoria_id,
-                precio: Math.round(precio * 100) / 100,
+                es_entrada: form.es_entrada,
+                precio: form.es_entrada ? 0 : Math.round(precio * 100) / 100,
                 descripcion: form.descripcion.trim() || null,
                 imagen_url,
             })
@@ -73,9 +88,13 @@ export default function ProductFormModal({ product, categories, defaultCategoryI
         }
     }
 
+    const title = product
+        ? product.es_entrada ? 'Editar entrada' : 'Editar producto'
+        : form.es_entrada ? 'Nueva entrada' : 'Nuevo producto'
+
     return (
         <Modal
-            title={product ? 'Editar producto' : 'Nuevo producto'}
+            title={title}
             onClose={onClose}
             footer={
                 <>
@@ -98,6 +117,20 @@ export default function ProductFormModal({ product, categories, defaultCategoryI
                     <label className="mb-1 block text-sm font-medium">Nombre del producto</label>
                     <input className={inputCls} value={form.nombre} onChange={set('nombre')} maxLength={80} />
                 </div>
+
+                <label className="flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm">
+                    <Switch
+                        checked={form.es_entrada}
+                        onChange={(v) => setForm((f) => ({ ...f, es_entrada: v }))}
+                        label="Es una entrada"
+                    />
+                    <span>
+                        <span className="font-medium">Es una entrada</span>
+                        <span className="block text-xs text-gray-500">
+                            Sin precio: se ofrece gratis con cualquier plato, en todas las cartas.
+                        </span>
+                    </span>
+                </label>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
@@ -129,10 +162,13 @@ export default function ProductFormModal({ product, categories, defaultCategoryI
                             </>
                         )}
                     </div>
-                    <div>
-                        <label className="mb-1 block text-sm font-medium">Precio (S/)</label>
-                        <input className={inputCls} type="number" min="0" step="0.10" inputMode="decimal" value={form.precio} onChange={set('precio')} />
-                    </div>
+
+                    {!form.es_entrada && (
+                        <div>
+                            <label className="mb-1 block text-sm font-medium">Precio (S/)</label>
+                            <input className={inputCls} type="number" min="0" step="0.10" inputMode="decimal" value={form.precio} onChange={set('precio')} />
+                        </div>
+                    )}
                 </div>
 
                 <div>
