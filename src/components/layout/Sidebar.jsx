@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { QrCode, X } from 'lucide-react'
+import { ExternalLink, QrCode, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStoreBranding } from '@/hooks/useStoreBranding'
 import { NAV_ITEMS } from '@/layouts/navigation'
 import { NOMBRE_TIPO_NEGOCIO } from '@/utils/constants'
+import { api } from '@/lib/axiosClient'
 
 const base = 'flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm font-semibold transition'
 
@@ -13,6 +15,32 @@ export default function Sidebar({ abierto, onCerrar }) {
     const tipo = NOMBRE_TIPO_NEGOCIO[tipoTienda] ?? 'Local'
     const items = NAV_ITEMS.filter((item) => item.roles.includes(usuario.rol))
     const conPortada = Boolean(portadaUrl)
+
+    // Mesa 1 activa de esta tienda (para el botón "Ver vista del cliente")
+    const [codigoMesa1, setCodigoMesa1] = useState(null)
+    const tiendaId = usuario.tienda?.id ?? usuario.tienda_id ?? usuario.tiendaId ?? null
+
+    useEffect(() => {
+        if (usuario.rol !== 'admin') return
+        let off = false
+        api
+            .get('/mesas', {
+                params: {
+                    select: 'codigo',
+                    tienda_id: `eq.${tiendaId}`,
+                    activa: 'eq.true',
+                    order: 'numero.asc',
+                    limit: 1,
+                },
+            })
+            .then(({ data }) => {
+                if (!off) setCodigoMesa1(data?.[0]?.codigo ?? null)
+            })
+            .catch(() => {
+                if (!off) setCodigoMesa1(null)
+            })
+        return () => { off = true }
+    }, [usuario.rol, tiendaId])
 
     return (
         <>
@@ -98,16 +126,21 @@ export default function Sidebar({ abierto, onCerrar }) {
                     )}
                 </nav>
 
-                {/* {usuario.rol === 'admin' && (
-                    <a
-                        href={`/${usuario.tienda?.slug ?? ''}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-500 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                    >
-                        <ExternalLink size={16} /> Ver sitio público
-                    </a>
-                )} */}
+                {usuario.rol === 'admin' &&
+                    (codigoMesa1 ? (
+                        <a
+                            href={`/m/${codigoMesa1}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-500 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                        >
+                            <ExternalLink size={16} /> Ver vista del cliente
+                        </a>
+                    ) : (
+                        <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-center text-xs text-stone-500">
+                            Crea una mesa para poder ver la vista del cliente.
+                        </p>
+                    ))}
             </aside>
         </>
     )
