@@ -4,7 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+<<<<<<< HEAD
     "dev": "vite --host",
+=======
+    "dev": "vite ",
+>>>>>>> fcc896adcf1fcf4fd14bfb155e4080a994b0ca19
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
